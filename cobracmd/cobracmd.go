@@ -13,7 +13,9 @@
 package cobracmd
 
 import (
-	"encoding/json"
+	jsonv1 "encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -78,9 +80,11 @@ func VersionCommand(info buildinfo.Info) *cobra.Command {
 			// left as untestable dead code.
 			asJSON, _ := cmd.Flags().GetBool("json")
 			if asJSON {
-				enc := json.NewEncoder(cmd.OutOrStdout())
-				enc.SetEscapeHTML(false)
-				return enc.Encode(info.JSON())
+				// VersionJSON contains only strings, so marshaling cannot fail.
+				encoded, _ := json.Marshal(info.JSON(), jsonv1.DefaultOptionsV1(), jsontext.EscapeForHTML(false))
+				// Match Encoder.Encode's single write, newline and writer error.
+				_, err := cmd.OutOrStdout().Write(append(encoded, '\n'))
+				return err
 			}
 			_, err := fmt.Fprintln(cmd.OutOrStdout(), info.Long())
 			return err
